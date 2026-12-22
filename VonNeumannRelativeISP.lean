@@ -31,8 +31,7 @@ theorem generatedVonNeumannAlgebra_sub {H : Type u} [NormedAddCommGroup H]
       (Set.centralizer (({T} : Set (H →L[ℂ] H)) ∪ star ({T} : Set (H →L[ℂ] H)))) := by
     change p ∈ (generatedVonNeumannAlgebra T).toStarSubalgebra.carrier at hp
     rwa [h1] at hp
-  have hsub : (({T} : Set (H →L[ℂ] H)) ∪ star ({T} : Set (H →L[ℂ] H))) ⊆
-      (M.toStarSubalgebra : Set (H →L[ℂ] H)) := by
+  have hsub : (({T} : Set (H →L[ℂ] H)) ∪ star ({T} : Set (H →L[ℂ] H))) ⊆ M.carrier := by
     rintro x (hx | hx)
     · rw [Set.mem_singleton_iff] at hx
       subst hx
@@ -40,7 +39,7 @@ theorem generatedVonNeumannAlgebra_sub {H : Type u} [NormedAddCommGroup H]
     · rw [Set.star_singleton, Set.mem_singleton_iff] at hx
       subst hx
       exact star_mem hT
-  have hcent : p ∈ Set.centralizer (Set.centralizer (M.toStarSubalgebra : Set (H →L[ℂ] H))) := by
+  have hcent : p ∈ Set.centralizer (Set.centralizer M.carrier) := by
     rw [Set.mem_centralizer_iff] at hp' ⊢
     intro y hy
     apply hp' y
