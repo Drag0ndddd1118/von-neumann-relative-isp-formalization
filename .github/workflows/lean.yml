@@ -1,0 +1,55 @@
+name: Lean CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static Hygiene Audit (0 sorry / 0 meta / 0 opaque)
+        run: |
+          python3 - << 'PY'
+          import os, re, sys
+          bad = []
+          for root, _, files in os.walk("."):
+              if ".lake" in root or ".git" in root:
+                  continue
+              for fn in files:
+                  if fn.endswith(".lean"):
+                      p = os.path.join(root, fn)
+                      txt = open(p).read()
+                      if re.search(r"\b(sorry|admit)\b", txt):
+                          bad.append((p, "sorry/admit"))
+                      if re.search(r"(^|\s)(meta\s+|elab\s+|macro\s+|import\s+Lean\b)", txt, re.M):
+                          bad.append((p, "meta/Lean"))
+                      if re.search(r"(^|\s)opaque\s+", txt, re.M):
+                          bad.append((p, "opaque"))
+          print("Audited .lean files; violations:", bad)
+          if bad:
+              sys.exit(1)
+          PY
+      - name: Install elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Get Mathlib cache
+        run: lake exe cache get
+      - name: Build & Kernel Axiom Audit
+        run: |
+          lake build VonNeumannRelativeISP Submission
+          cat << 'LEAN' > _audit.lean
+          import VonNeumannRelativeISP
+          import Submission
+          #print axioms OAI.FiniteFactor.main_theorem
+          #print axioms OAI.Hyperinvariant.main_theorem
+          #print axioms VonNeumannRelativeISP.counterexample_relative_isp
+          #print axioms Submission.solution
+          LEAN
+          OUT=$(lake env lean _audit.lean)
+          echo "$OUT"
+          rm -f _audit.lean
+          echo "$OUT" | grep -q "sorryAx" && exit 1 || true
